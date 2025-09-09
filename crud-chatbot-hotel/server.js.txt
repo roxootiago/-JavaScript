@@ -1,0 +1,125 @@
+// app.js
+const express = require("express");
+const mysql = require("mysql2");
+const bodyParser = require("body-parser");
+const app = express();
+const port = 3000;
+
+app.use(bodyParser.json());
+
+const db = mysql.createConnection({
+  host: "localhost",
+  user: "root",
+  password: "",
+  database: "apiTest",
+});
+
+db.connect((err) => {
+  if (err) throw err;
+  console.log("Conectado ao MySQL.");
+});
+
+// Criar tabelas (execute uma vez)
+app.get("/init", (req, res) => {
+  const usersTable = `CREATE TABLE IF NOT EXISTS usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100),
+    cpf VARCHAR(14) UNIQUE,
+    email VARCHAR(100),
+    telefone VARCHAR(20)
+  )`;
+
+  const roomsTable = `CREATE TABLE IF NOT EXISTS quartos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    numero INT NOT NULL,
+    tipo VARCHAR(50),
+    descricao TEXT,
+    disponivel BOOLEAN DEFAULT true
+  )`;
+
+  const reservasTable = `CREATE TABLE IF NOT EXISTS reservas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT,
+    quarto_id INT,
+    checkin DATE,
+    checkout DATE,
+    status VARCHAR(20) DEFAULT 'pendente',
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    FOREIGN KEY (quarto_id) REFERENCES quartos(id)
+  )`;
+
+  db.query(usersTable);
+  db.query(roomsTable);
+  db.query(reservasTable);
+
+  res.send("Tabelas criadas com sucesso.");
+});
+
+// Verificar usuário por CPF
+app.get("/usuarios/:cpf", (req, res) => {
+  db.query(
+    "SELECT * FROM usuarios WHERE cpf = ?",
+    [req.params.cpf],
+    (err, results) => {
+      if (err) return res.status(500).send(err);
+      res.json(results[0] || null);
+    }
+  );
+});
+
+// Cadastrar usuário
+app.post("/usuarios", (req, res) => {
+  const { nome, cpf, email, telefone } = req.body;
+  db.query(
+    "INSERT INTO usuarios (nome, cpf, email, telefone) VALUES (?, ?, ?, ?)",
+    [nome, cpf, email, telefone],
+    (err, result) => {
+      if (err) return res.status(500).send(err);
+      res.json({ id: result.insertId });
+    }
+  );
+});
+
+// Listar quartos disponíveis
+app.get("/quartos/disponiveis", (req, res) => {
+  db.query("SELECT * FROM quartos WHERE disponivel = true", (err, results) => {
+    if (err) return res.status(500).send(err);
+    res.json(results);
+  });
+});
+
+// Criar reserva
+app.post("/reservas", (req, res) => {
+  const { usuario_id, quarto_id, checkin, checkout } = req.body;
+  db.query(
+    "INSERT INTO reservas (usuario_id, quarto_id, checkin, checkout) VALUES (?, ?, ?, ?)",
+    [usuario_id, quarto_id, checkin, checkout],
+    (err, result) => {
+      if (err) return res.status(500).send(err);
+      db.query("UPDATE quartos SET disponivel = false WHERE id = ?", [
+        quarto_id,
+      ]);
+      res.json({ id: result.insertId });
+    }
+  );
+});
+
+// Consultar reserva por CPF
+app.get("/reservas/:cpf", (req, res) => {
+  const cpf = req.params.cpf;
+  db.query(
+    `SELECT r.*, q.tipo, u.nome FROM reservas r
+     JOIN usuarios u ON r.usuario_id = u.id
+     JOIN quartos q ON r.quarto_id = q.id
+     WHERE u.cpf = ?`,
+    [cpf],
+    (err, results) => {
+      if (err) return res.status(500).send(err);
+      res.json(results);
+    }
+  );
+});
+
+app.listen(port, () => {
+  console.log(`API rodando em http://localhost:${port}`);
+});

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercicios HTML</title>
+    <style>
+        #conteudo {
+            padding: 30px 0px;
+
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Exercícios HTML</h1>
+    </header>
+
+    <nav>
+        <a href wm-nav="exercicios/teste.html" target="_blank">00 - Teste</a> |
+        <a href wm-nav="exercicios/texto1.html" target="_blank">01 - Texto1</a> |
+        <a href wm-nav="exercicios/texto2.html" target="_blank">02 - Texto2</a> |
+        <a href wm-nav="exercicios/listas.html" target="_blank">03 - Listas</a> |
+        <a href wm-nav="exercicios/listaAninhada.html?clicked=true" target="_blank">04 - Lista Aninhada</a> |
+        <a href wm-nav="exercicios/links.html" target="_blank">05 - Links</a> |
+        <a href wm-nav="exercicios/tabela.html" target="_blank">06 - Tabela</a> |
+        <a href wm-nav="exercicios/form/form.html" target="_blank">07 - Formulário</a> |
+        <a href wm-nav="exercicios/imagens.html" target="_blank">08 - Imagens</a> |
+        <a href wm-nav="exercicios/video.html" target="_blank">09 - Video</a> |
+        <a href wm-nav="exercicios/tagsNaoVisuais.html" target="_blank">10 - Tags Não Visuais</a> |
+    </nav>
+
+    <section id="conteudo"></section>
+
+    <footer>
+        Curso de Web Moderno
+    </footer>
+
+    <script>
+       document.querySelectorAll('[wm-nav]').forEach(link => {
+            const conteudo = document.getElementById('conteudo');
+            link.onclick = function (e) {
+                e.preventDefault();
+                const url = link.getAttribute('wm-nav');
+
+
+                fetch(url)
+                    .then(resp => resp.text())
+                    .then(html => {
+                        conteudo.innerHTML = html;
+
+                        conteudo.querySelectorAll('script').forEach(scriptTag => {
+                            const script = document.createElement('script');
+                            script.textContent = scriptTag.textContent;
+                            document.body.appendChild(script);
+                        });
+                    });
+            }
+        });
+
+            
+            
+    </script>
+</body>
+
+</html>
